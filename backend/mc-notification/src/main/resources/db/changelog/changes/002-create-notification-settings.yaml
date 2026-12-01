@@ -1,0 +1,57 @@
+databaseChangeLog:
+  - changeSet:
+      id: create-notification-settings
+      author: adam
+
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                schemaName: public
+                tableName: notification_settings
+
+      changes:
+        - createTable:
+            tableName: notification_settings
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: user_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    unique: true
+
+              - column:
+                  name: friend_request
+                  type: BOOLEAN
+
+              - column:
+                  name: friend_birthday
+                  type: BOOLEAN
+
+              - column:
+                  name: post_comment
+                  type: BOOLEAN
+
+              - column:
+                  name: comment_comment
+                  type: BOOLEAN
+
+              - column:
+                  name: post
+                  type: BOOLEAN
+
+              - column:
+                  name: message
+                  type: BOOLEAN
+
+              - column:
+                  name: send_email_message
+                  type: BOOLEAN

@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: add-target-id2-id3-to-notification
+      author: artem
+
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                schemaName: public
+                tableName: notification
+
+      changes:
+        - addColumn:
+            tableName: notification
+            columns:
+              - column:
+                  name: target_id2
+                  type: UUID
+              - column:
+                  name: target_id3
+                  type: UUID

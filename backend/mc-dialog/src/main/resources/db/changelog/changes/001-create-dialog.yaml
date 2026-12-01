@@ -1,0 +1,105 @@
+databaseChangeLog:
+  - changeSet:
+      id: create-dialog
+      author: artem
+
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                schemaName: public
+                tableName: dialog
+
+      changes:
+        - createTable:
+            schemaName: public
+            tableName: dialog
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_dialog
+                    nullable: false
+              - column:
+                  name: unread_count
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user1
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user2
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_message_id
+                  type: UUID
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: NOW()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: NOW()
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: create-idx-dialog-user1
+      author: artem
+
+      preConditions:
+        - onFail: MARK_RAN
+        - and:
+            - tableExists:
+                schemaName: public
+                tableName: dialog
+            - not:
+                - indexExists:
+                    schemaName: public
+                    tableName: dialog
+                    indexName: idx_dialog_user1
+
+      changes:
+        - createIndex:
+            schemaName: public
+            tableName: dialog
+            indexName: idx_dialog_user1
+            columns:
+              - column:
+                  name: user1
+
+  - changeSet:
+      id: create-idx-dialog-user2
+      author: artem
+      preConditions:
+        - onFail: MARK_RAN
+        - and:
+            - tableExists:
+                schemaName: public
+                tableName: dialog
+            - not:
+                - indexExists:
+                    schemaName: public
+                    tableName: dialog
+                    indexName: idx_dialog_user2
+
+      changes:
+        - createIndex:
+            schemaName: public
+            tableName: dialog
+            indexName: idx_dialog_user2
+            columns:
+              - column:
+                  name: user2

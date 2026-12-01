@@ -1,0 +1,358 @@
+name: social-network
+
+services:
+  # Infrastructure
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    # The setup script stores PostgreSQL credentials in mc-auth/.env too.
+    env_file:
+      - ./backend/mc-auth/.env
+    environment:
+      POSTGRES_DB: postgres
+    volumes:
+      - ./frontend/docker_inf/init:/docker-entrypoint-initdb.d:ro
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend-network
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - backend-network
+
+  kafka:
+    image: apache/kafka:4.0.0
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENERS_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks:
+      - backend-network
+
+  minio:
+    image: quay.io/minio/minio
+    restart: unless-stopped
+    env_file:
+      - ./backend/mc-geo/.env
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - backend-network
+
+  # Create the application bucket and a dedicated S3 user on first startup.
+  minio-init:
+    image: minio/mc:latest
+    restart: "no"
+    env_file:
+      - ./backend/mc-geo/.env
+    entrypoint: ["/bin/sh", "-c"]
+    command: |
+      set -eu
+      attempt=0
+      until mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}" >/dev/null 2>&1; do
+        attempt=$$((attempt + 1))
+        if [ "$$attempt" -ge 60 ]; then
+          echo "MinIO did not become ready or root credentials are invalid" >&2
+          exit 1
+        fi
+        sleep 2
+      done
+      mc mb --ignore-existing "local/$${S3_BUCKET_NAME}"
+      if ! mc admin user info local "$${S3_ACCESS_KEY_ID}" >/dev/null 2>&1; then
+        mc admin user add local "$${S3_ACCESS_KEY_ID}" "$${S3_SECRET_KEY}"
+      fi
+      mc admin policy attach local readwrite --user "$${S3_ACCESS_KEY_ID}"
+    depends_on:
+      - minio
+    networks:
+      - backend-network
+
+  # Service discovery and API Gateway
+  eureka:
+    build:
+      context: ./backend/eureka
+      dockerfile: Dockerfile
+    image: eureka:latest
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
+    networks:
+      - backend-network
+
+  gateway:
+    build:
+      context: ./backend/gateway
+      dockerfile: Dockerfile
+    image: gateway:latest
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: "8765"
+      # gateway/application.yml uses EUREKA_URI (not EUREKA_URL).
+      EUREKA_URI: http://eureka:8761/eureka
+    ports:
+      - "8765:8765"
+    depends_on:
+      eureka:
+        condition: service_started
+    networks:
+      - frontend-network
+      - backend-network
+
+  # Backend microservices. Each service reads its own local .env file.
+  mc-account:
+    build:
+      context: ./backend/mc-account
+      dockerfile: Dockerfile
+    image: mc-account:latest
+    restart: unless-stopped
+    env_file:
+      - ./backend/mc-account/.env
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ""
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URL: http://eureka:8761/eureka
+      SERVER_PORT: "8081"
+    expose:
+      - "8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      eureka:
+        condition: service_started
+    networks:
+      - backend-network
+
+  mc-auth:
+    build:
+      context: ./backend/mc-auth
+      dockerfile: Dockerfile
+    image: mc-auth:latest
+    restart: unless-stopped
+    env_file:
+      - ./backend/mc-auth/.env
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ""
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URL: http://eureka:8761/eureka
+      SERVER_PORT: "8082"
+    expose:
+      - "8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      eureka:
+        condition: service_started
+    networks:
+      - backend-network
+
+  mc-dialog:
+    build:
+      context: ./backend/mc-dialog
+      dockerfile: Dockerfile
+    image: mc-dialog:latest
+    restart: unless-stopped
+    env_file:
+      - ./backend/mc-dialog/.env
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ""
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URL: http://eureka:8761/eureka
+      SERVER_PORT: "8083"
+    expose:
+      - "8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      eureka:
+        condition: service_started
+    networks:
+      - backend-network
+
+  mc-friend:
+    build:
+      context: ./backend/mc-friend
+      dockerfile: Dockerfile
+    image: mc-friend:latest
+    restart: unless-stopped
+    env_file:
+      - ./backend/mc-friend/.env
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URL: http://eureka:8761/eureka
+      SERVER_PORT: "8084"
+    expose:
+      - "8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      eureka:
+        condition: service_started
+    networks:
+      - backend-network
+
+  mc-geo:
+    build:
+      context: ./backend/mc-geo
+      dockerfile: Dockerfile
+    image: mc-geo:latest
+    restart: unless-stopped
+    env_file:
+      - ./backend/mc-geo/.env
+    environment:
+      # mc-geo/application.yaml uses REDIS_URL and EUREKA_URL.
+      REDIS_URL: redis
+      REDIS_PORT: "6379"
+      EUREKA_URL: http://eureka:8761/eureka
+      SERVER_PORT: "8085"
+    expose:
+      - "8085"
+    depends_on:
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      eureka:
+        condition: service_started
+    networks:
+      - backend-network
+
+  mc-notification:
+    build:
+      context: ./backend/mc-notification
+      dockerfile: Dockerfile
+    image: mc-notification:latest
+    restart: unless-stopped
+    env_file:
+      - ./backend/mc-notification/.env
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ""
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URL: http://eureka:8761/eureka
+      SERVER_PORT: "8086"
+    expose:
+      - "8086"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      eureka:
+        condition: service_started
+    networks:
+      - backend-network
+
+  mc-post:
+    build:
+      context: ./backend/mc-post
+      dockerfile: Dockerfile
+    image: mc-post:latest
+    restart: unless-stopped
+    env_file:
+      - ./backend/mc-post/.env
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ""
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URL: http://eureka:8761/eureka
+      SERVER_PORT: "8087"
+    expose:
+      - "8087"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      eureka:
+        condition: service_started
+    networks:
+      - backend-network
+
+  # Vue frontend served by Nginx
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: social-network-frontend:latest
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      gateway:
+        condition: service_started
+    networks:
+      - frontend-network
+
+networks:
+  backend-network:
+    driver: bridge
+  frontend-network:
+    driver: bridge
+
+volumes:
+  # Docker creates these named volumes automatically on first startup.
+  postgres_data:
+  minio_data:

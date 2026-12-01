@@ -1,0 +1,12 @@
+[
+  {
+    "id": 1,
+    "title": "City 1",
+    "countryId": 100
+  },
+  {
+    "id": 2,
+    "title": "City 2",
+    "countryId": 100
+  }
+]

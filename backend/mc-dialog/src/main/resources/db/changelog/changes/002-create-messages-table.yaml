@@ -1,0 +1,121 @@
+databaseChangeLog:
+  - changeSet:
+      id: create-messages
+      author: artem
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                schemaName: public
+                tableName: messages
+      changes:
+        - createTable:
+            schemaName: public
+            tableName: messages
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_messages
+                    nullable: false
+              - column:
+                  name: dialog_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: time
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: NOW()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: message_text
+                  type: TEXT
+              - column:
+                  name: sender_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: recipient_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: read_status
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: create-idx-messages-dialog-id
+      author: artem
+      preConditions:
+        - onFail: MARK_RAN
+        - and:
+            - tableExists:
+                schemaName: public
+                tableName: messages
+            - not:
+                - indexExists:
+                    schemaName: public
+                    tableName: messages
+                    indexName: idx_messages_dialog_id
+      changes:
+        - createIndex:
+            schemaName: public
+            tableName: messages
+            indexName: idx_messages_dialog_id
+            columns:
+              - column:
+                  name: dialog_id
+
+  - changeSet:
+      id: create-idx-messages-sender-id
+      author: artem
+      preConditions:
+        - onFail: MARK_RAN
+        - and:
+            - tableExists:
+                schemaName: public
+                tableName: messages
+            - not:
+                - indexExists:
+                    schemaName: public
+                    tableName: messages
+                    indexName: idx_messages_sender_id
+      changes:
+        - createIndex:
+            schemaName: public
+            tableName: messages
+            indexName: idx_messages_sender_id
+            columns:
+              - column:
+                  name: sender_id
+
+  - changeSet:
+      id: create-idx-messages-recipient-id
+      author: artem
+      preConditions:
+        - onFail: MARK_RAN
+        - and:
+            - tableExists:
+                schemaName: public
+                tableName: messages
+            - not:
+                - indexExists:
+                    schemaName: public
+                    tableName: messages
+                    indexName: idx_messages_recipient_id
+      changes:
+        - createIndex:
+            schemaName: public
+            tableName: messages
+            indexName: idx_messages_recipient_id
+            columns:
+              - column:
+                  name: recipient_id

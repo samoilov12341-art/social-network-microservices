@@ -1,0 +1,49 @@
+redis:
+  prefix:
+    captcha: captcha
+    refresh: refresh_token
+    blacklist: blacklist_token
+    recovery: recovery_token
+
+  ttl:
+    refresh-days: 15
+    recovery-hours: 24
+    captcha-minutes: 5
+
+spring:
+  application:
+    name: mc-auth
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+
+jwt:
+  secret: ${JWT_SECRET}
+  access-token:
+    expiration: ${JWT_ACCESS_EXP}
+  refresh-token:
+    expiration: ${JWT_REFRESH_EXP}
+
+eureka:
+  instance:
+    hostName: ${spring.application.name}
+    instance-id: ${spring.application.name}:${server.port}
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL}
+
+server:
+  port: ${SERVER_PORT}
+
+app:
+  frontend-url: ${FRONTEND_URL}

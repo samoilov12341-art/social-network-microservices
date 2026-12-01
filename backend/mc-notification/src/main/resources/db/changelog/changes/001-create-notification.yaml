@@ -1,0 +1,44 @@
+databaseChangeLog:
+  - changeSet:
+      id: create-notification-table
+      author: adam
+
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                schemaName: public
+                tableName: notification
+
+      changes:
+        - createTable:
+            tableName: notification
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: author_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: content
+                  type: TEXT
+              - column:
+                  name: notification_type
+                  type: VARCHAR(50)
+              - column:
+                  name: is_read
+                  type: BOOLEAN
+              - column:
+                  name: created_at
+                  type: TIMESTAMP

@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: mc-friend
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+
+server:
+  port: ${SERVER_PORT}
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_URL}
+  instance:
+    hostName: ${spring.application.name}
+    instance-id: ${spring.application.name}:${server.port}
+
+app:
+  frontend_url: ${FRONTEND_URL}

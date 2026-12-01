@@ -1,0 +1,3 @@
+rootProject.name = 'mc-geo'
+
+includeBuild('../mc-common-lib')

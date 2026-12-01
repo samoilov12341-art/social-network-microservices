@@ -1,0 +1,31 @@
+spring:
+  mail:
+    host: localhost
+    port: 2525
+    from: test@example.com
+
+  datasource:
+    url: jdbc:h2:mem:testdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+
+  liquibase:
+    enabled: false
+
+  kafka:
+    listener:
+      auto-startup: false
+
+eureka:
+  client:
+    enabled: false
+
+auth:
+  service:
+    url: http://localhost:8081

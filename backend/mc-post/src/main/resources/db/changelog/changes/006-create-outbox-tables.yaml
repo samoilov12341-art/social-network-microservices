@@ -1,0 +1,299 @@
+databaseChangeLog:
+  - changeSet:
+      id: create-outbox-tables
+      author: backend
+
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                schemaName: public
+                tableName: outbox_post
+
+      changes:
+        - createTable:
+            tableName: outbox_post
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: post_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: available_at
+                  type: TIMESTAMP WITHOUT TIME ZONE
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: status_published
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: event_type
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITHOUT TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: attempts
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+        - createTable:
+            tableName: outbox_post_receivers
+            columns:
+              - column:
+                  name: outbox_post_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: receiver_order
+                  type: INT
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: receiver_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+        - addPrimaryKey:
+            tableName: outbox_post_receivers
+            columnNames: outbox_post_id, receiver_order
+            constraintName: pk_outbox_post_receivers
+
+        - addForeignKeyConstraint:
+            baseTableName: outbox_post_receivers
+            baseColumnNames: outbox_post_id
+            referencedTableName: outbox_post
+            referencedColumnNames: id
+            constraintName: fk_outbox_post_receivers
+            onDelete: CASCADE
+
+        - createIndex:
+            tableName: outbox_post
+            indexName: idx_outbox_post_status_available
+            columns:
+              - column:
+                  name: status_published
+              - column:
+                  name: available_at
+
+        - createIndex:
+            tableName: outbox_post
+            indexName: idx_outbox_post_post_id
+            columns:
+              - column:
+                  name: post_id
+
+        - createIndex:
+            tableName: outbox_post_receivers
+            indexName: idx_outbox_post_receivers_receiver
+            columns:
+              - column:
+                  name: receiver_id
+
+
+        - createTable:
+            tableName: outbox_comment
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: comment_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: status_published
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: event_type
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: receiver_id
+                  type: UUID
+
+              - column:
+                  name: post_author_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: count_delete
+                  type: INT
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITHOUT TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: attempts
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: outbox_comment
+            indexName: idx_outbox_comment_status_created
+            columns:
+              - column:
+                  name: status_published
+              - column:
+                  name: created_at
+
+        - createIndex:
+            tableName: outbox_comment
+            indexName: idx_outbox_comment_comment_id
+            columns:
+              - column:
+                  name: comment_id
+
+
+        - createTable:
+            tableName: outbox_reaction
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: reaction_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: user_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: status_published
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: target_type
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: post_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: comment_id
+                  type: UUID
+
+              - column:
+                  name: receiver_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: post_author_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: parent_comment_id
+                  type: UUID
+
+              - column:
+                  name: event_created_at
+                  type: TIMESTAMP WITHOUT TIME ZONE
+
+              - column:
+                  name: event_type
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITHOUT TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: attempts
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: outbox_reaction
+            indexName: idx_outbox_reaction_status_created
+            columns:
+              - column:
+                  name: status_published
+              - column:
+                  name: created_at
+
+        - createIndex:
+            tableName: outbox_reaction
+            indexName: idx_outbox_reaction_post_id
+            columns:
+              - column:
+                  name: post_id
+
+        - createIndex:
+            tableName: outbox_reaction
+            indexName: idx_outbox_reaction_comment_id
+            columns:
+              - column:
+                  name: comment_id
+

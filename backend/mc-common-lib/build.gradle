@@ -1,0 +1,89 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'org.openapi.generator' version '7.0.0'
+}
+
+group = 'ru.skillbox.socialnetwork'
+version = '1.1.3'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'com.google.code.gson:gson:2.10.1'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0'
+    implementation 'io.gsonfire:gson-fire:1.9.0'
+
+    implementation 'jakarta.ws.rs:jakarta.ws.rs-api:3.1.0'
+    implementation 'jakarta.annotation:jakarta.annotation-api:2.1.1'
+    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+compileJava {
+    dependsOn tasks.openApiGenerate
+}
+
+// Генерация DTO из OpenAPI
+openApiGenerate {
+    generatorName = 'java'
+    inputSpec = "$projectDir/src/main/resources/static/common-api.txt".toString()
+    outputDir = "$buildDir/generated".toString()
+    modelPackage = 'ru.skillbox.socialnetwork.common.dto'
+    invokerPackage = 'ru.skillbox.socialnetwork.common'
+    apiPackage = 'ru.skillbox.socialnetwork.common.api'
+    configOptions = [
+            dateLibrary: 'java8',
+            useJakartaEe: 'true',
+            useBeanValidation: 'true',
+            serializableModel: 'true',
+
+            generateApis: 'false',
+            generateModels: 'true',
+            generateSupportingFiles: 'false'
+    ]
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir "$buildDir/generated/src/main/java"
+        }
+    }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+        }
+    }
+    repositories {
+        mavenLocal()
+        maven {
+            name = "GitLab"
+            url = "https://gitlab.skillbox.ru/api/v4/projects/665258/packages/maven"
+            credentials(HttpHeaderCredentials) {
+                name = "Private-Token"
+                value = project.findProperty('gitLabPrivateToken') ?: System.getenv('GITLAB_TOKEN')
+
+            }
+            authentication {
+                header(HttpHeaderAuthentication)
+            }
+        }
+    }
+}

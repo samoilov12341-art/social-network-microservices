@@ -1,0 +1,78 @@
+server:
+  port: ${SERVER_PORT}
+
+spring:
+  application:
+    name: gateway
+
+  cloud:
+    gateway:
+      httpserver:
+        websocket: true
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        - id: mc-auth
+          uri: lb://mc-auth
+          predicates:
+            - Path=/api/v1/auth/**
+
+        - id: mc-account
+          uri: lb://mc-account
+          predicates:
+            - Path=/api/v1/account/**
+
+        - id: mc-friend
+          uri: lb://mc-friend
+          predicates:
+            - Path=/api/v1/friends/**
+
+        - id: mc-post
+          uri: lb://mc-post
+          predicates:
+            - Path=/api/v1/post/**
+
+        - id: mc-tags
+          uri: lb://mc-post
+          predicates:
+            - Path=/api/v1/tag/**
+
+        - id: mc-dialog-ws
+          uri: lb://mc-dialog
+          predicates:
+            - Path=/api/v1/streaming/**
+
+        - id: mc-dialog
+          uri: lb://mc-dialog
+          predicates:
+            - Path=/api/v1/dialogs/**
+
+        - id: mc-notification
+          uri: lb://mc-notification
+          predicates:
+            - Path=/api/v1/notifications/**
+
+        - id: mc-geo
+          uri: lb://mc-geo
+          predicates:
+            - Path=/api/v1/geo/**
+
+        - id: mc-storage
+          uri: lb://mc-geo
+          predicates:
+            - Path=/api/v1/storage/**
+
+eureka:
+  instance:
+    hostName: ${spring.application.name}
+    instance-id: ${spring.application.name}:${server.port}
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

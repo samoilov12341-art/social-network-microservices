@@ -1,0 +1,72 @@
+databaseChangeLog:
+  - changeSet:
+      id: add-not-null-to-notification-settings
+      author: adam
+
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                schemaName: public
+                tableName: notification_settings
+
+      changes:
+        - update:
+            tableName: notification_settings
+            columns:
+              - column:
+                  name: friend_request
+                  valueBoolean: true
+              - column:
+                  name: friend_birthday
+                  valueBoolean: true
+              - column:
+                  name: post_comment
+                  valueBoolean: true
+              - column:
+                  name: comment_comment
+                  valueBoolean: true
+              - column:
+                  name: post
+                  valueBoolean: true
+              - column:
+                  name: message
+                  valueBoolean: true
+              - column:
+                  name: send_email_message
+                  valueBoolean: true
+
+        - addNotNullConstraint:
+            tableName: notification_settings
+            columnName: friend_request
+            columnDataType: BOOLEAN
+
+        - addNotNullConstraint:
+            tableName: notification_settings
+            columnName: friend_birthday
+            columnDataType: BOOLEAN
+
+        - addNotNullConstraint:
+            tableName: notification_settings
+            columnName: post_comment
+            columnDataType: BOOLEAN
+
+        - addNotNullConstraint:
+            tableName: notification_settings
+            columnName: comment_comment
+            columnDataType: BOOLEAN
+
+        - addNotNullConstraint:
+            tableName: notification_settings
+            columnName: post
+            columnDataType: BOOLEAN
+
+        - addNotNullConstraint:
+            tableName: notification_settings
+            columnName: message
+            columnDataType: BOOLEAN
+
+        - addNotNullConstraint:
+            tableName: notification_settings
+            columnName: send_email_message
+            columnDataType: BOOLEAN

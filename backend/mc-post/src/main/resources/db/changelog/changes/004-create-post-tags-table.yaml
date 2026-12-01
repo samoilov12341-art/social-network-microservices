@@ -1,0 +1,41 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-10-13-create-post-tags-table
+      author: developer
+
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                schemaName: public
+                tableName: post_tags
+
+      changes:
+        - createTable:
+            tableName: post_tags
+            columns:
+              - column:
+                  name: post_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tag_name
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: post_tags
+            baseColumnNames: post_id
+            constraintName: fk_post_tags_post
+            referencedTableName: posts
+            referencedColumnNames: id
+            onDelete: CASCADE
+
+        - createIndex:
+            tableName: post_tags
+            indexName: idx_post_tags_post_id
+            columns:
+              - column:
+                  name: post_id

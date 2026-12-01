@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-add-profile-cover
+      author: Artem
+
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                schemaName: public
+                tableName: account
+
+      changes:
+        - addColumn:
+            tableName: account
+            columns:
+              - column:
+                  name: profile_cover
+                  type: VARCHAR(255)

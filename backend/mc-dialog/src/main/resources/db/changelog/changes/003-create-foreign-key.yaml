@@ -1,0 +1,78 @@
+databaseChangeLog:
+  - changeSet:
+      id: add-fk-dialog-last-message
+      author: artem
+      preConditions:
+        - onFail: MARK_RAN
+        - and:
+            - tableExists:
+                schemaName: public
+                tableName: dialog
+            - tableExists:
+                schemaName: public
+                tableName: messages
+            - not:
+                - foreignKeyConstraintExists:
+                    schemaName: public
+                    foreignKeyName: fk_dialog_last_message
+      changes:
+        - addForeignKeyConstraint:
+            baseTableSchemaName: public
+            baseTableName: dialog
+            baseColumnNames: last_message_id
+            constraintName: fk_dialog_last_message
+            referencedTableSchemaName: public
+            referencedTableName: messages
+            referencedColumnNames: id
+
+  - changeSet:
+      id: add-dialog-user1-deleted
+      author: artem
+      preConditions:
+        - onFail: MARK_RAN
+        - and:
+            - tableExists:
+                schemaName: public
+                tableName: dialog
+            - not:
+                - columnExists:
+                    schemaName: public
+                    tableName: dialog
+                    columnName: user1_deleted
+      changes:
+        - addColumn:
+            schemaName: public
+            tableName: dialog
+            columns:
+              - column:
+                  name: user1_deleted
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: add-dialog-user2-deleted
+      author: artem
+      preConditions:
+        - onFail: MARK_RAN
+        - and:
+            - tableExists:
+                schemaName: public
+                tableName: dialog
+            - not:
+                - columnExists:
+                    schemaName: public
+                    tableName: dialog
+                    columnName: user2_deleted
+      changes:
+        - addColumn:
+            schemaName: public
+            tableName: dialog
+            columns:
+              - column:
+                  name: user2_deleted
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false

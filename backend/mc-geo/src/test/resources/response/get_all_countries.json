@@ -1,0 +1,18 @@
+[
+  {
+    "id": 100,
+    "title": "Country 100",
+    "cities": []
+  },
+  {
+    "id": 200,
+    "title": "Country 200",
+    "cities": [
+      {
+        "id": 1,
+        "title": "City 1",
+        "countryId": 200
+      }
+    ]
+  }
+]

@@ -1,0 +1,39 @@
+﻿# Environment variables and secrets
+.env
+.env.*
+
+# Java / Gradle
+.gradle/
+**/.gradle/
+**/build/
+**/target/
+
+# Node.js / Vue
+**/node_modules/
+**/dist/
+**/coverage/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+out/
+**/bin/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Certificates and private keys
+*.pem
+*.p12
+*.pfx
+*.jks
+
+# Database backups
+**/all_databases_backup.sql

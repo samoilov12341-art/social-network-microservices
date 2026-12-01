@@ -1,0 +1,42 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb
+    driver-class-name: org.h2.Driver
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 1000
+            readTimeout: 1000
+
+  cache:
+    type: none #redis
+
+app:
+  check-jwt: false
+  storage:
+    max-file-size-mb: 1
+    s3:
+      region: test-region
+      endpoint: http://localhost:9000
+      bucketName: test-bucket
+      accessKeyId: test-key
+      secretKey: test-secret
+  gateway:
+    auth-service:
+      url: localhost:8081
+
+eureka:
+  client:
+    enabled: false
+
+# Моки для Feign клиентов
+feign:
+  client:
+    config:
+      default:
+        url: http://localhost:9999
