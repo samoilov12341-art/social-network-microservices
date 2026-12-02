@@ -52,8 +52,6 @@ dependencies {
 	implementation("org.springframework.cloud:spring-cloud-starter-loadbalancer")
 	implementation("org.springframework.cloud:spring-cloud-starter-netflix-eureka-client")
 
-	implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
-
     implementation("org.modelmapper:modelmapper:3.2.4")
 
 	runtimeOnly("org.postgresql:postgresql")
