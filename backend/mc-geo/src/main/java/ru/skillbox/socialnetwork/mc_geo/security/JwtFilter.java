@@ -85,7 +85,7 @@ public class JwtFilter extends OncePerRequestFilter {
             return authClient.validateToken(token);
 
         } catch (FeignException ex) {
-            log.error("Token validation failed for token: {}", token, ex);
+            log.error("Token validation failed while calling mc-auth", ex);
             return false;
         }
     }
